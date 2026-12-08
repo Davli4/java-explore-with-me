@@ -3,6 +3,7 @@ package ru.practicum.ewm.user.service;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ru.practicum.ewm.exception.ConflictException;
@@ -45,6 +46,9 @@ public class UserServiceImpl implements UserService {
         }
 
         User user = UserMapper.toUser(newUserRequest);
+        if (newUserRequest.getPassword() != null && !newUserRequest.getPassword().isBlank()) {
+            user.setPasswordHash(new BCryptPasswordEncoder().encode(newUserRequest.getPassword()));
+        }
         User savedUser = userRepository.save(user);
         log.info("Created user with id: {}", savedUser.getId());
         return UserMapper.toUserDto(savedUser);

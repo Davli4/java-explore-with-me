@@ -18,7 +18,9 @@ services:
       - explore-network
 
   stats-server:
-    build: stats/stats-server
+    build:
+      context: .
+      dockerfile: stats/stats-server/Dockerfile
     container_name: stats-server
     ports:
       - "9090:9090"
@@ -58,7 +60,9 @@ services:
       - explore-network
 
   ewm-service:
-    build: main-service
+    build:
+      context: .
+      dockerfile: main-service/Dockerfile
     container_name: ewm-service
     ports:
       - "8080:8080"
@@ -73,6 +77,13 @@ services:
       SPRING_DATASOURCE_PASSWORD: root
       STATS_SERVER_URL: http://stats-server:9090
       SPRING_PROFILES_ACTIVE: ci
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      EMAIL_FROM: ${EMAIL_FROM:-}
+      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:3000}
+      LOGGING_LEVEL_RU_PRACTICUM_EWM_AUTH: INFO
       TZ: Europe/Minsk
       JAVA_TOOL_OPTIONS: -Duser.timezone=Europe/Minsk
     networks:

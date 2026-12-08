@@ -3,7 +3,7 @@
 import { api } from '../api.js';
 import {
   esc, fmtHuman, fmtDateTime, toApiDate, toInputDate, nowPlusHours, plural, session, toast,
-  showError, confirmDialog, busy, badge, EVENT_STATES, REQUEST_STATES,
+  showError, confirmDialog, busy, badge, modal, EVENT_STATES, REQUEST_STATES,
 } from '../util.js';
 import { pickMap } from '../map.js';
 
@@ -19,12 +19,15 @@ export async function loginView(root) {
         <p class="muted">Выберите свой профиль.</p>
         <input type="search" id="user-filter" placeholder="Поиск по имени или email">
         <div class="user-list" id="users"><div class="skeleton"></div></div>
+        <p class="muted small center"><a href="#/forgot-password">Забыли пароль?</a></p>
       </section>
       <section class="card pad">
         <h2>Регистрация</h2>
         <form id="reg" class="form">
           <label>Имя<input name="name" required minlength="2" maxlength="250" placeholder="Анна Ковалёва"></label>
           <label>Email<input name="email" type="email" required minlength="6" maxlength="254" placeholder="anna@mail.by"></label>
+          <label>Пароль <span class="muted">(не короче 8 символов)</span>
+            <input name="password" type="password" required minlength="8" maxlength="128" autocomplete="new-password"></label>
           <button class="btn primary">Зарегистрироваться и войти</button>
         </form>
         <hr>
@@ -58,17 +61,47 @@ export async function loginView(root) {
     const row = e.target.closest('.user-row');
     if (!row) return;
     const u = users.find((x) => x.id === Number(row.dataset.id));
-    session.set({ user: u });
-    toast(`Здравствуйте, ${u.name}!`);
-    go('#/');
+    if (!u.hasPassword) {
+      session.set({ user: u });
+      toast(`Здравствуйте, ${u.name}!`);
+      go('#/');
+      return;
+    }
+    const { body, close } = modal(`Вход: ${u.name}`, `
+      <form class="form" id="login-form">
+        <p class="muted small">Для этого профиля установлен пароль.</p>
+        <label>Пароль<input name="password" type="password" required autocomplete="current-password"></label>
+        <div class="errors" id="login-errors"></div>
+        <div class="actions">
+          <a class="btn ghost" href="#/forgot-password">Забыли пароль?</a>
+          <button class="btn primary">Войти</button>
+        </div>
+      </form>`);
+    const input = body.querySelector('input');
+    input.focus();
+    body.querySelector('#login-form').onsubmit = async (se) => {
+      se.preventDefault();
+      await busy(se.target.querySelector('button.primary'), async () => {
+        try {
+          const logged = await api.login({ email: u.email, password: input.value });
+          close();
+          session.set({ user: logged });
+          toast(`Здравствуйте, ${logged.name}!`);
+          go('#/');
+        } catch (err) {
+          body.querySelector('#login-errors').innerHTML = `<div>• ${esc(err.message)}</div>`;
+        }
+      });
+    };
   };
   root.querySelector('#reg').onsubmit = async (e) => {
     e.preventDefault();
     const name = e.target.elements.name.value.trim();
     const email = e.target.elements.email.value.trim();
+    const password = e.target.elements.password.value;
     await busy(e.target.querySelector('button'), async () => {
       try {
-        const u = await api.createUser({ name, email });
+        const u = await api.createUser({ name, email, password });
         session.set({ user: u });
         toast('Профиль создан');
         go('#/');
@@ -78,6 +111,86 @@ export async function loginView(root) {
   root.querySelector('#as-admin').onclick = () => {
     session.set({ admin: true });
     go('#/admin/events');
+  };
+}
+
+// ---------------- Восстановление пароля
+
+export function forgotPasswordView(root) {
+  root.innerHTML = `
+    <a class="back" href="#/login">← Ко входу</a>
+    <div class="login">
+      <section class="card pad">
+        <h2>Восстановление пароля</h2>
+        <p class="muted">Укажите email вашей учётной записи — мы отправим письмо со ссылкой для создания нового пароля.</p>
+        <form id="forgot" class="form">
+          <label>Email<input name="email" type="email" required maxlength="254" placeholder="anna@mail.by"></label>
+          <button class="btn primary">Отправить ссылку</button>
+        </form>
+        <div id="result"></div>
+      </section>
+    </div>`;
+  root.querySelector('#forgot').onsubmit = async (e) => {
+    e.preventDefault();
+    const email = e.target.elements.email.value.trim();
+    await busy(e.target.querySelector('button'), async () => {
+      try {
+        await api.forgotPassword(email);
+        root.querySelector('#result').innerHTML = `
+          <p class="ok-note">Если этот адрес зарегистрирован, письмо со ссылкой отправлено.
+          Проверьте почту, в том числе папку «Спам». Ссылка действует 60 минут.</p>`;
+      } catch (err) { showError(err); }
+    });
+  };
+}
+
+export async function resetPasswordView(root, query) {
+  const token = (query && query.get('token')) || '';
+  if (!token) {
+    root.innerHTML = '<div class="empty">В ссылке нет токена восстановления. <a href="#/forgot-password">Запросить новую ссылку</a></div>';
+    return;
+  }
+  root.innerHTML = `
+    <a class="back" href="#/login">← Ко входу</a>
+    <div class="login">
+      <section class="card pad">
+        <h2>Новый пароль</h2>
+        <div id="check"><div class="skeleton"></div></div>
+        <form id="reset" class="form" hidden>
+          <label>Новый пароль <span class="muted">(не короче 8 символов)</span>
+            <input name="password" type="password" required minlength="8" maxlength="128" autocomplete="new-password"></label>
+          <label>Повторите пароль<input name="confirm" type="password" required minlength="8" maxlength="128" autocomplete="new-password"></label>
+          <div class="errors" id="errors"></div>
+          <button class="btn primary">Сохранить пароль</button>
+        </form>
+      </section>
+    </div>`;
+  const check = root.querySelector('#check');
+  const form = root.querySelector('#reset');
+  try {
+    await api.validateResetToken(token);
+    check.innerHTML = '<p class="muted">Ссылка действительна. Придумайте новый пароль.</p>';
+    form.hidden = false;
+  } catch (err) {
+    check.innerHTML = `<div class="empty">${esc(err.message)}<br><a href="#/forgot-password">Запросить новую ссылку</a></div>`;
+    return;
+  }
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const password = form.elements.password.value;
+    const confirm = form.elements.confirm.value;
+    const errors = [];
+    if (password.length < 8) errors.push('Пароль — не короче 8 символов');
+    if (password !== confirm) errors.push('Пароли не совпадают');
+    root.querySelector('#errors').innerHTML = errors.map((x) => `<div>• ${esc(x)}</div>`).join('');
+    if (errors.length) return;
+    await busy(form.querySelector('button'), async () => {
+      try {
+        await api.resetPassword(token, password);
+        toast('Пароль изменён. Войдите с новым паролем');
+        go('#/login');
+      } catch (err) { showError(err); }
+    });
   };
 }
 

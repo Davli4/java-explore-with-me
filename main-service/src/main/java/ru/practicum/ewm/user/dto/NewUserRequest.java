@@ -22,4 +22,7 @@ public class NewUserRequest {
     @NotBlank
     @Size(min = 2, max = 250)
     private String name;
+
+    @Size(min = 8, max = 128)
+    private String password;
 }

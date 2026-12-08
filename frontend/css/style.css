@@ -218,10 +218,47 @@ label.inline input { margin: 0; width: auto; }
 
 .footer { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 30px 16px; font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); margin-top: 40px; }
 
+/* ---------- Импорт/экспорт, отчёты, аналитика */
+.ok-note { color: var(--ok); background: var(--ok-soft); border-radius: 10px; padding: 10px 14px; margin: 14px 0 8px; }
+.bad-note { color: var(--bad); background: var(--bad-soft); border-radius: 10px; padding: 10px 14px; margin: 14px 0 8px; }
+.import-errors { font-size: 13px; color: var(--bad); display: grid; gap: 4px; max-height: 260px; overflow: auto; }
+.entity-checks { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); margin: 12px 0; }
+.selection-block { margin-bottom: 12px; }
+.selection-block .toolbar { margin-bottom: 8px; }
+
+.kpi-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.kpi { display: grid; gap: 2px; padding: 16px; }
+.kpi-value { font-size: 26px; font-weight: 700; color: var(--primary); line-height: 1.2; }
+
+.charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+.chart-card h3 { margin-bottom: 12px; }
+#c-dynamics { grid-column: 1 / -1; }
+
+.bars { display: grid; gap: 8px; }
+.bar-row { display: grid; grid-template-columns: minmax(90px, 32%) 1fr 44px; gap: 10px; align-items: center; font-size: 13px; }
+.bar-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+.bar-track { background: #eef0f4; border-radius: 6px; height: 16px; overflow: hidden; }
+.bar-fill { display: block; height: 100%; border-radius: 6px; }
+.bar-value { font-weight: 600; text-align: right; }
+
+.pie-wrap { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+.pie { width: 140px; height: 140px; flex: 0 0 140px; }
+.pie-total { font-size: 22px; font-weight: 700; fill: var(--text); }
+.pie-caption { font-size: 10px; fill: var(--muted); }
+.legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 13px; }
+.swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
+
+.line-chart { width: 100%; height: auto; display: block; }
+.grid-line { stroke: var(--line); stroke-width: 1; }
+.axis-label { font-size: 10px; fill: var(--muted); }
+.series-label { font-size: 11px; font-weight: 600; }
+.line-legend { display: flex; gap: 16px; font-size: 13px; color: var(--muted); margin-top: 6px; }
+
 /* ---------- Адаптив */
 @media (max-width: 900px) {
   .layout-filters, .event-page, .login { grid-template-columns: 1fr; }
   .filters, .side { position: static; }
+  .charts-grid { grid-template-columns: 1fr; }
   .burger { display: block; margin-left: auto; }
   .header-inner { flex-wrap: wrap; height: auto; padding: 10px 16px; gap: 10px; }
   .nav { display: none; order: 3; width: 100%; flex-direction: column; }

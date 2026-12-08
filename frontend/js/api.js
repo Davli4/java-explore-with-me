@@ -38,6 +38,9 @@ const MESSAGES = [
   ['Compilation with id=', 'Подборка не найдена'],
   ['Comment with id=', 'Комментарий не найден'],
   ['Request with id=', 'Заявка не найдена'],
+  ['Invalid email or password', 'Неверный email или пароль'],
+  ['Reset link is invalid or expired', 'Ссылка восстановления недействительна или устарела. Запросите новую'],
+  ['Too many password reset requests', 'Слишком много запросов восстановления. Попробуйте позже'],
 ];
 
 function translate(message, status) {
@@ -102,6 +105,25 @@ async function request(method, path, { query, body } = {}) {
 
 const ALL = { from: 0, size: 1000 };
 
+// Запрос, возвращающий файл (blob) вместо JSON.
+async function download(path, body) {
+  let res;
+  try {
+    res = await fetch(BASE + path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiError(0, translate('', 0));
+  }
+  if (!res.ok) {
+    const data = await res.json().catch(() => null);
+    throw new ApiError(res.status, translate(data && data.message, res.status));
+  }
+  return res.blob();
+}
+
 export const api = {
   // Публичная часть
   events: (q) => request('GET', '/events', { query: q }),
@@ -138,4 +160,31 @@ export const api = {
   updateCompilation: (id, body) => request('PATCH', `/admin/compilations/${id}`, { body }),
   deleteCompilation: (id) => request('DELETE', `/admin/compilations/${id}`),
   adminDeleteComment: (id) => request('DELETE', `/admin/comments/${id}`),
+
+  // Авторизация и восстановление пароля
+  login: (body) => request('POST', '/auth/login', { body }),
+  forgotPassword: (email) => request('POST', '/auth/forgot-password', { body: { email } }),
+  validateResetToken: (token) => request('GET', '/auth/reset-password/validate', { query: { token } }),
+  resetPassword: (token, password) => request('POST', '/auth/reset-password', { body: { token, password } }),
+
+  // Импорт и экспорт данных
+  dataRecords: (entity) => request('GET', '/admin/data/records', { query: { entity } }),
+  exportData: (body) => download('/admin/data/export', body),
+  importData: async (file) => {
+    const form = new FormData();
+    form.append('file', file);
+    let res;
+    try {
+      res = await fetch(BASE + '/admin/data/import', { method: 'POST', body: form });
+    } catch {
+      throw new ApiError(0, translate('', 0));
+    }
+    const data = await res.json().catch(() => null);
+    if (!res.ok) throw new ApiError(res.status, translate(data && data.message, res.status));
+    return data;
+  },
+
+  // Отчёты и аналитика
+  reportUrl: (type, q) => buildUrl(`/admin/reports/${type}`, q),
+  analytics: (q) => request('GET', '/admin/analytics', { query: q }),
 };

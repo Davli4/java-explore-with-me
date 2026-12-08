@@ -3,9 +3,10 @@
 import { esc, session, toast } from './util.js';
 import { homeView, eventView, compilationsView, compilationView } from './views/public.js';
 import {
-  loginView, myEventsView, eventFormView, eventRequestsView, myRequestsView,
+  loginView, forgotPasswordView, resetPasswordView, myEventsView, eventFormView, eventRequestsView, myRequestsView,
 } from './views/account.js';
 import { adminView } from './views/admin.js';
+import { analyticsView } from './views/analytics.js';
 
 const app = document.getElementById('app');
 
@@ -18,6 +19,9 @@ const routes = [
   [/^\/compilations$/, (v) => compilationsView(v)],
   [/^\/compilation\/(\d+)$/, (v, id) => compilationView(v, Number(id))],
   [/^\/login$/, (v) => loginView(v)],
+  [/^\/forgot-password$/, (v) => forgotPasswordView(v)],
+  [/^\/reset-password$/, (v, query) => resetPasswordView(v, query)],
+  [/^\/analytics$/, (v) => analyticsView(v), 'admin'],
   [/^\/my\/events$/, (v) => myEventsView(v), 'user'],
   [/^\/my\/events\/new$/, (v) => eventFormView(v, null), 'user'],
   [/^\/my\/events\/(\d+)\/edit$/, (v, id) => eventFormView(v, Number(id)), 'user'],
@@ -33,7 +37,7 @@ function renderHeader() {
   const link = (href, text) => `<a href="#${href}" class="${path === href || (href !== '/' && path.startsWith(href)) ? 'active' : ''}">${text}</a>`;
   let nav = link('/', 'Афиша') + link('/compilations', 'Подборки');
   if (user) nav += link('/my/events', 'Мои события') + link('/my/requests', 'Мои заявки');
-  if (admin) nav += link('/admin', 'Администрирование');
+  if (admin) nav += link('/analytics', 'Аналитика') + link('/admin', 'Администрирование');
   const who = user
     ? `<span class="who">👤 ${esc(user.name)}</span><button class="btn small ghost" id="logout">Выйти</button>`
     : admin
@@ -52,7 +56,10 @@ function renderHeader() {
 }
 
 function route() {
-  const path = location.hash.slice(1) || '/';
+  const raw = location.hash.slice(1) || '/';
+  const qi = raw.indexOf('?');
+  const path = qi >= 0 ? raw.slice(0, qi) : raw;
+  const query = new URLSearchParams(qi >= 0 ? raw.slice(qi + 1) : '');
   renderHeader();
   document.getElementById('modal-root').innerHTML = '';
   window.scrollTo(0, 0);
@@ -71,7 +78,7 @@ function route() {
     }
     const view = document.createElement('div');
     app.replaceChildren(view);
-    handler(view, ...m.slice(1));
+    handler(view, ...m.slice(1), query);
     return;
   }
   app.innerHTML = '<div class="empty">Страница не найдена. <a href="#/">На главную</a></div>';

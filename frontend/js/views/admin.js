@@ -6,12 +6,16 @@ import {
   badge, EVENT_STATES,
 } from '../util.js';
 import { showMap } from '../map.js';
+import { dataTab } from './admin-data.js';
+import { reportsTab } from './admin-reports.js';
 
 const TABS = [
   ['events', 'Модерация событий'],
   ['users', 'Пользователи'],
   ['categories', 'Категории'],
   ['compilations', 'Подборки'],
+  ['data', 'Данные'],
+  ['reports', 'Отчёты'],
 ];
 
 function tabs(active) {
@@ -22,7 +26,7 @@ function tabs(active) {
 export function adminView(root, tab) {
   root.innerHTML = `<h1>Администрирование</h1>${tabs(tab)}<div id="tab"></div>`;
   const box = root.querySelector('#tab');
-  ({ events, users, categories, compilations }[tab] || events)(box);
+  ({ events, users, categories, compilations, data: dataTab, reports: reportsTab }[tab] || events)(box);
 }
 
 // ---------------- Модерация событий
@@ -130,6 +134,7 @@ async function users(box) {
     <form class="toolbar" id="add">
       <input name="name" placeholder="Имя" required minlength="2" maxlength="250">
       <input name="email" type="email" placeholder="Email" required minlength="6" maxlength="254">
+      <input name="password" type="password" placeholder="Пароль (необязательно, от 8 символов)" minlength="8" maxlength="128">
       <button class="btn primary">Добавить пользователя</button>
     </form>
     <div id="list"><div class="skeleton"></div></div>`;
@@ -157,7 +162,11 @@ async function users(box) {
     const f = e.target.elements;
     await busy(e.target.querySelector('button'), async () => {
       try {
-        await api.createUser({ name: f.name.value.trim(), email: f.email.value.trim() });
+        await api.createUser({
+          name: f.name.value.trim(),
+          email: f.email.value.trim(),
+          password: f.password.value || undefined,
+        });
         e.target.reset();
         toast('Пользователь добавлен');
         load();
